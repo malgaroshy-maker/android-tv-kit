@@ -65,6 +65,19 @@ behind this release are `AUDIT.md` and `PLAN.md` in that repo. The 1.0 architect
 - **Arabic UI** (`values-ar/strings.xml`, `Lang`): overlay, player, errors and spoken messages follow the spoken
   language, with RTL layout.
 
+## Next matches and real standby (later fix)
+- **Next match questions:** "متى مباراة برشلونة القادمة", "Real Madrid fixtures" and similar go to the `next_match` action.
+  - It uses ESPN's public football feed (no key; covers leagues and cups).
+  - It answers with the next 5 fixtures in Tripoli time.
+- **Reminders check the fixtures feed first** for the real kickoff time. The TV guide only adds the channel.
+  - The guide only covers about 2 days, so a replay of an older match can't be mistaken for the next one.
+  - When the guide doesn't list the match yet, the channel is looked up when the alarm fires.
+- **The sleep timer now puts the TV in real standby.** It sends `input keyevent KEYCODE_SLEEP` through the TV's own adbd at 127.0.0.1:5555, using adblib 1.3, the same method as the pointer app.
+  - On a TV that hasn't authorised it, the first use shows *Allow USB debugging?* once; tick Always allow.
+  - The black screen + mute remains the fallback.
+  - Supported phrases: "after 5 seconds", "now" and minutes.
+  - Tested 2026-11-29: the TV went to `mWakefulness=Asleep` and ADB stayed reachable.
+
 ## Test hook
 `am broadcast -a com.tv.smartassist.TEST_TEXT -n com.tv.smartassist/.ConfigReceiver --es text "<command>" [--es lang ar] [--ez ui true]`
 - Runs headless by default and logs `DECISION`, `STATUS`, `SPEAK[lang]`, `ANSWER`, `LIST` and `BODY` under
