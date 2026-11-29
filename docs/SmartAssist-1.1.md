@@ -20,6 +20,15 @@ behind this release are `AUDIT.md` and `PLAN.md` in that repo. The 1.0 architect
 - `switch_input` accepts `param="auto"` (`HdmiDetector`: `TvInputManager.getInputState`).
 - `ConversationState` keeps the last 4 turns, the now-playing item and the last list for 10 min, and adds them to the prompt.
 - Schedule results are de-duplicated by title, so reruns of the same match aren't listed again.
+- **Replay detection:** a later airing of a title already in the guide counts as a replay, as does one marked
+  replay/إعادة/ملخص. beIN's "the season is live" promo text is ignored.
+  - Asking about a match that already happened gives "That match was already played at 16:45. The next showing is a
+    replay at 23:00…".
+  - Reminders are only set for the real (first) airing.
+- **Reminders don't duplicate:** asking again for the same match replaces the old reminder.
+  `am broadcast -a com.tv.smartassist.CLEAR_REMINDERS -n com.tv.smartassist/.ConfigReceiver` removes them all.
+- **Reboot test (2026-11-29):** after the reboot, Smart Assist, Key Mapper and the pointer app all came back by
+  themselves. A sleep timer does not survive a reboot (by design).
 
 ## Playback
 - `WatchStore` saves the position every 10 s, on pause and on exit. Over 90 % watched counts as finished.
