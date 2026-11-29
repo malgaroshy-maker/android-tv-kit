@@ -1,0 +1,6 @@
+﻿tools/platform-tools/
+changes-*.md
+*.env
+.env
+movies-broken.csv
+tools/movies-*.csv

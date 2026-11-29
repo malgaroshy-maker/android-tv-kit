@@ -1,0 +1,323 @@
+﻿diff --git a/app/build.gradle b/app/build.gradle
+index c521a60..d585785 100644
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -3,16 +3,22 @@ plugins {
+ }
+ 
+ android {
+-    compileSdkVersion 29
+-    buildToolsVersion "30.0.3"
++    namespace 'io.github.virresh.matvt'
++    compileSdk 34
++    buildToolsVersion "34.0.0"
+ 
+     defaultConfig {
+-        applicationId "io.github.virresh.matvt"
++        // Uses Shahid's package name so the remote's Shahid button (hard-wired by the
++        // TV firmware to launch net.mbc.shahidTV) opens this app, which toggles the pointer.
++        applicationId "net.mbc.shahidTV"
+         minSdkVersion 24
+         targetSdkVersion 29
+-        versionCode 106
+-        versionName '1.0.6'
++        versionCode 10601
++        versionName '1.0.6-shahidkey'
++    }
+ 
++    buildFeatures {
++        buildConfig true
+     }
+ 
+     buildTypes {
+@@ -25,10 +31,14 @@ android {
+         sourceCompatibility JavaVersion.VERSION_1_8
+         targetCompatibility JavaVersion.VERSION_1_8
+     }
++    lint {
++        abortOnError false
++        checkReleaseBuilds false
++    }
+ }
+ 
+ dependencies {
+-
+     implementation 'androidx.appcompat:appcompat:1.3.1'
+     implementation 'androidx.constraintlayout:constraintlayout:2.1.1'
+-}
+\ No newline at end of file
++    implementation 'com.tananaev:adblib:1.3'
++}
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 8e0eac8..186d110 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -1,6 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+-    package="io.github.virresh.matvt">
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ 
+     <uses-feature
+         android:name="android.software.leanback"
+@@ -10,32 +9,44 @@
+         android:required="false" />
+ 
+     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
++    <uses-permission android:name="android.permission.INTERNET" />
+ 
+     <application
+         android:allowBackup="true"
+         android:banner="@drawable/ic_banner"
+         android:icon="@mipmap/ic_launcher"
+-        android:label="@string/app_name"
++        android:label="Mouse Pointer"
+         android:supportsRtl="true"
+         android:theme="@style/AppTheme">
++        <!-- Launched by the Shahid remote button: toggles the pointer, shows nothing. -->
+         <activity
+-            android:screenOrientation="sensorLandscape"
+-            android:name=".gui.GuiActivity"
+-            android:launchMode="singleTop">
++            android:name=".gui.ToggleActivity"
++            android:exported="true"
++            android:excludeFromRecents="true"
++            android:noHistory="true"
++            android:taskAffinity=""
++            android:theme="@android:style/Theme.NoDisplay">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN" />
+-
+                 <category android:name="android.intent.category.LAUNCHER" />
+                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+             </intent-filter>
+         </activity>
++        <!-- Settings screen: open with  am start -n net.mbc.shahidTV/io.github.virresh.matvt.gui.GuiActivity -->
++        <activity
++            android:screenOrientation="sensorLandscape"
++            android:name=".gui.GuiActivity"
++            android:exported="true"
++            android:launchMode="singleTop" />
+         <activity
+             android:screenOrientation="sensorLandscape"
+             android:name=".helper.KeyDetection"
++            android:exported="false"
+             android:launchMode="singleTop"/>
+         <service
+             android:name=".services.MouseEventService"
+-            android:label="Mouse Toggle Service"
++            android:label="Mouse Pointer Service"
++            android:exported="false"
+             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+             <intent-filter>
+                 <action android:name="android.accessibilityservice.AccessibilityService" />
+@@ -47,4 +58,4 @@
+         </service>
+     </application>
+ 
+-</manifest>
+\ No newline at end of file
++</manifest>
+diff --git a/app/src/main/java/io/github/virresh/matvt/engine/impl/MouseEmulationEngine.java b/app/src/main/java/io/github/virresh/matvt/engine/impl/MouseEmulationEngine.java
+index eb96722..a8ee5a8 100644
+--- a/app/src/main/java/io/github/virresh/matvt/engine/impl/MouseEmulationEngine.java
++++ b/app/src/main/java/io/github/virresh/matvt/engine/impl/MouseEmulationEngine.java
+@@ -167,14 +167,21 @@ public class MouseEmulationEngine {
+             @Override
+             public void run() {
+                 mPointerControl.reappear();
+-                mService.dispatchGesture(createSwipe(originPoint, direction, 20 + momentumStack), null, null);
+-                momentumStack += 1;
+-                timerHandler.postDelayed(this, 30);
++                shellScroll(originPoint, direction);
++                timerHandler.postDelayed(this, 400);
+             }
+         };
+         timerHandler.postDelayed(previousRunnable, 0);
+     }
+ 
++    /** One shell swipe (gestures are ignored by this TV's firmware). */
++    private void shellScroll(PointF p, int direction) {
++        int dist = 350;
++        int x2 = (int) (p.x + dist * PointerControl.dirX[direction]);
++        int y2 = (int) (p.y + dist * PointerControl.dirY[direction]);
++        io.github.virresh.matvt.helper.AdbShell.swipe((int) p.x, (int) p.y, x2, y2, 180);
++    }
++
+     private void createSwipeForSingle (final PointF originPoint, final int direction) {
+         if (previousRunnable != null) {
+             detachPreviousTimer();
+@@ -183,9 +190,8 @@ public class MouseEmulationEngine {
+             @Override
+             public void run() {
+                 mPointerControl.reappear();
+-                mService.dispatchGesture(createSwipe(originPoint, direction, 20 + momentumStack), null, null);
+-                momentumStack += 1;
+-                timerHandler.postDelayed(this, 30);
++                shellScroll(originPoint, direction);
++                timerHandler.postDelayed(this, 400);
+             }
+         };
+         timerHandler.postDelayed(previousRunnable, 0);
+@@ -215,6 +221,8 @@ public class MouseEmulationEngine {
+         }
+     }
+ 
++    private static final boolean SIMPLE_TAP = true;
++
+     private static GestureDescription createClick (PointF clickPoint, long duration) {
+         final int DURATION = 1 + (int) duration;
+         Log.i(LOG_TAG, "Actual Duration used -- " + DURATION);
+@@ -339,7 +347,14 @@ public class MouseEmulationEngine {
+                     // unreliable long click event if button was pressed for more than 500 ms
+                 int action = AccessibilityNodeInfo.ACTION_CLICK;
+                 Point pInt = new Point((int) mPointerControl.getPointerLocation().x, (int) mPointerControl.getPointerLocation().y);
+-                if (DPAD_Center_Init_Point.equals(pInt)) {
++                if (SIMPLE_TAP) {
++                    // Phone-style apps react to real touch taps, not accessibility focus/click.
++                    // Always send a short tap at the pointer (short = never turns into a long-press).
++                    Log.i(LOG_TAG, "Tap at " + pInt);
++                    io.github.virresh.matvt.helper.AdbShell.tap(pInt.x, pInt.y);
++                    consumed = true;
++                }
++                else if (DPAD_Center_Init_Point.equals(pInt)) {
+                     List<AccessibilityWindowInfo> windowList = mService.getWindows();
+                     boolean wasIME = false, focused = false;
+                     for (AccessibilityWindowInfo window : windowList) {
+@@ -396,6 +411,21 @@ public class MouseEmulationEngine {
+         return consumed;
+     }
+ 
++    /** Toggle pointer on/off from outside the key pipeline (e.g. a launcher activity). */
++    public void toggleMouseMode() {
++        // Cycle: off -> pointer -> scroll -> off
++        if (!isEnabled) {
++            setMouseModeEnabled(true);
++            isInScrollMode = false;
++        } else if (!isInScrollMode) {
++            isInScrollMode = true;
++            Toast.makeText(mService, "Scroll Mode (arrows scroll)", Toast.LENGTH_SHORT).show();
++        } else {
++            isInScrollMode = false;
++            setMouseModeEnabled(false);
++        }
++    }
++
+     private void setMouseModeEnabled(boolean enable) {
+         if (enable) {
+             // Enable Mouse Mode
+diff --git a/app/src/main/java/io/github/virresh/matvt/helper/Helper.java b/app/src/main/java/io/github/virresh/matvt/helper/Helper.java
+index c985a90..afeb47f 100644
+--- a/app/src/main/java/io/github/virresh/matvt/helper/Helper.java
++++ b/app/src/main/java/io/github/virresh/matvt/helper/Helper.java
+@@ -26,7 +26,8 @@ public class Helper {
+     static final String PREF_KEY_CB_BEHAVIOUR_BOSSKEY = "CB_BEHAVIOUR_BOSSKEY";
+ 
+     public static boolean isAccessibilityDisabled(Context ctx) {
+-        return !isAccServiceInstalled(ctx.getPackageName() + "/.services.MouseEventService", ctx);
++        // applicationId differs from the code namespace, so use the full class name.
++        return !isAccServiceInstalled(ctx.getPackageName() + "/io.github.virresh.matvt.services.MouseEventService", ctx);
+     }
+ 
+     public static boolean isAnotherServiceInstalled(Context ctx) {
+@@ -92,7 +93,7 @@ public class Helper {
+ 
+     public static int getMouseSizePref(Context ctx) {
+         SharedPreferences sp = ctx.getSharedPreferences(PREFS_ID, Context.MODE_PRIVATE);
+-        return sp.getInt(PREF_KEY_MOUSE_SIZE, 1);
++        return sp.getInt(PREF_KEY_MOUSE_SIZE, 0);
+     }
+ 
+     @SuppressLint("ApplySharedPref")
+diff --git a/app/src/main/java/io/github/virresh/matvt/services/MouseEventService.java b/app/src/main/java/io/github/virresh/matvt/services/MouseEventService.java
+index 0a73b01..458cee4 100644
+--- a/app/src/main/java/io/github/virresh/matvt/services/MouseEventService.java
++++ b/app/src/main/java/io/github/virresh/matvt/services/MouseEventService.java
+@@ -21,6 +21,21 @@ public class MouseEventService extends AccessibilityService {
+ 
+     private MouseEmulationEngine mEngine;
+     private static String TAG_NAME = "MATVT_SERVICE";
++    private static MouseEventService instance;
++
++    /** Returns false if the service isn't connected yet. */
++    public static boolean toggleFromOutside() {
++        MouseEventService s = instance;
++        if (s == null || s.mEngine == null) return false;
++        s.mEngine.toggleMouseMode();
++        return true;
++    }
++
++    @Override
++    public boolean onUnbind(android.content.Intent intent) {
++        instance = null;
++        return super.onUnbind(intent);
++    }
+ 
+     @Override
+     public void onAccessibilityEvent(AccessibilityEvent accessibilityEvent) {}
+@@ -68,5 +83,7 @@ public class MouseEventService extends AccessibilityService {
+ 
+         mEngine = new MouseEmulationEngine(this, mOverlayView);
+         mEngine.init(this);
++        io.github.virresh.matvt.helper.AdbShell.init(this);
++        instance = this;
+     }
+ }
+diff --git a/build.gradle b/build.gradle
+index 3fb2f6d..d38e1dc 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -1,24 +1,21 @@
+-// Top-level build file where you can add configuration options common to all sub-projects/modules.
++// Top-level build file
+ buildscript {
+     repositories {
+         google()
+-        jcenter()
++        mavenCentral()
+     }
+     dependencies {
+-        classpath 'com.android.tools.build:gradle:7.0.0'
+-
+-        // NOTE: Do not place your application dependencies here; they belong
+-        // in the individual module build.gradle files
++        classpath 'com.android.tools.build:gradle:8.5.2'
+     }
+ }
+ 
+ allprojects {
+     repositories {
+         google()
+-        jcenter()
++        mavenCentral()
+     }
+ }
+ 
+-task clean(type: Delete) {
+-    delete rootProject.buildDir
+-}
+\ No newline at end of file
++tasks.register('clean', Delete) {
++    delete rootProject.layout.buildDirectory
++}
+diff --git a/gradle.properties b/gradle.properties
+index 52f5917..5b6d4df 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -16,4 +16,4 @@ org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+ # https://developer.android.com/topic/libraries/support-library/androidx-rn
+ android.useAndroidX=true
+ # Automatically convert third-party libraries to use AndroidX
+-android.enableJetifier=true
+\ No newline at end of file
++android.enableJetifier=false
+diff --git a/gradle/wrapper/gradle-wrapper.properties b/gradle/wrapper/gradle-wrapper.properties
+index 458817c..0639028 100644
+--- a/gradle/wrapper/gradle-wrapper.properties
++++ b/gradle/wrapper/gradle-wrapper.properties
+@@ -3,4 +3,4 @@ distributionBase=GRADLE_USER_HOME
+ distributionPath=wrapper/dists
+ zipStoreBase=GRADLE_USER_HOME
+ zipStorePath=wrapper/dists
+-distributionUrl=https\://services.gradle.org/distributions/gradle-7.0.2-bin.zip
++distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
