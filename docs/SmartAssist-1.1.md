@@ -96,6 +96,9 @@ Step 3 was **only tested with IPTV Smarters 3.1.5.1 (versionCode 112)**. Other v
 activity. Keep VLC installed as the dependable fallback. IPTV Smarters itself is third-party software and isn't in this repo.
 
 ## Known limits
+- **Evvoli R4, real standby and Wi-Fi:** on 2026-11-29 the TV was woken from KEYCODE_SLEEP standby. For about an hour afterwards its connection kept dropping (DNS failures, timeouts, ADB going offline), even though the router and the PC were fine. A reboot fixed it.
+  - Smart Assist now resets its connections when the screen turns on or the network comes back, and retries once.
+  - If the problem returns after a sleep timer, switch the sleep timer back to the black screen.
 - The free Gemini key's Google Search quota runs out quickly.
 - Reminder and sleep banners start from the background. Android 10+ background-activity rules may block them on some
   TVs; this hasn't been tested on a real alarm yet.
