@@ -53,7 +53,7 @@ shows a menu, and only applies what you tick. Every change is reversible and log
   Google Search quota is small; when it's used up, live questions are answered without search (it says so).
 - **IPTV player version:** Smart Assist has its own built-in player, so IPTV Smarters isn't required. Its fallback hook
   into IPTV Smarters was only tested on **IPTV Smarters 3.1.5.1**; other versions may not work, so install **VLC** too.
-  IPTV Smarters isn't included here (third-party software); get it from its official source.
+  In the free IPTV Smarters, changing the player (e.g. to VLC) is a Premium feature; when an episode fails there with "partial file" / -10000 but the file is fine, play it by voice through Smart Assist instead. IPTV Smarters isn't included here (third-party software); get it from its official source.
 - **Giga IPTV** works only on the Giga network.
 - No passwords, API keys or modded/cracked apps are included. Claude won't install modded apps or log in for you.
 - ADB tools are downloaded from Google by Claude when needed.
