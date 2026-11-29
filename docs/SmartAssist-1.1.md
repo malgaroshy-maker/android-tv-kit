@@ -1,0 +1,80 @@
+# Smart Assist 1.1.0 — what changed (2026-11-29)
+
+Source: https://github.com/malgaroshy-maker/smart-assist-tv (also in `source/tv-assistant.zip`). The audit and plan
+behind this release are `AUDIT.md` and `PLAN.md` in that repo. The 1.0 architecture is described in `SmartAssist-technical.md`.
+
+## Security
+- `ConfigReceiver` now requires `android.permission.DUMP`, so only `adb shell` can send `SET_CONFIG`, `PLAY_*`,
+  `GET_EPG`, `FIND_EPG`, `REFRESH_WIZZI`, `DUMP_PERF` and `TEST_TEXT`. In 1.0 any app could redirect the IPTV login to
+  its own server.
+- `Redact.url()` / `Redact.text()` mask Xtream credentials in every log and PerfLog line.
+
+## Answers and routing
+- `web_search`, `deep_answer` and `series_info` use `tools:[{type:"google_search"}]` again.
+  - On HTTP 429 (free-tier search quota), search is skipped for 15 min.
+  - During that time the model answers from its own knowledge, prefixed "Without a live search…" / "بدون بحث مباشر،".
+- The system prompt was rewritten with 12 few-shot examples taken from real misroutes in the perf log.
+- New actions: `series_info`, `remind_match`, `sports_today`, `continue_watching`, `favorites`, `pick_item`,
+  `sleep_timer`, `prayer_times`, `weather`.
+- `play_series` accepts `param="latest"`.
+- `switch_input` accepts `param="auto"` (`HdmiDetector`: `TvInputManager.getInputState`).
+- `ConversationState` keeps the last 4 turns, the now-playing item and the last list for 10 min, and adds them to the prompt.
+- Schedule results are de-duplicated by title, so reruns of the same match aren't listed again.
+
+## Playback
+- `WatchStore` saves the position every 10 s, on pause and on exit. Over 90 % watched counts as finished.
+- `EpisodePicker` decides what plays next. It resumes an unfinished episode and moves on only once that episode is finished.
+- Movies offer "Resume from mm:ss?".
+- Live ▲/▼ stays in the current category, or in favourites when you tuned from that list. Long-press OK opens the
+  category channel list.
+- `FavoritesStore` holds favourite channels.
+- "Close this app" now works inside `TvPlayerActivity`.
+- Catalog sync caches each list (live/series/VOD) separately, streamed with JsonReader/JsonWriter, with a 20 s timeout.
+  Series plots are no longer stored, to save RAM.
+
+## Speed, voice and RAM
+- The TLS warm-up starts when the mic opens.
+- Hedged fallback: if the primary model has sent nothing after 2.5 s, the backup model is called in parallel and the
+  loser is cancelled.
+- End-of-speech waits 400 ms after short commands and 650 ms once speech is longer than 1.5 s.
+- Local Android TTS speaks immediately. The neural voice is used only for answers over 100 chars, and only if it's
+  ready within 1.5 s.
+- The catalog is dropped on `onTrimMemory`. Measured RAM is 88 MB PSS after a trim, down from 103 MB.
+
+## New features
+- **Picker overlay:** up to 6 rows with posters (`PosterCache`, 160 px, 3 MB LRU). D-pad + OK; it doesn't auto-dismiss.
+  Saying "the second one" also works.
+- **Reminders** (`Reminders`, `ReminderReceiver`, `ReminderBannerActivity`):
+  - An AlarmManager alarm fires 5 min before kickoff and shows a banner; OK tunes.
+  - Reminders are stored as JSON and re-armed on boot by `BootReceiver`.
+- **Sleep timer** (`SleepActivity`): a 1-minute warning, then a black screen and mute. True standby (KEYCODE_SLEEP via
+  the pointer app's InjectServer) is a TODO.
+- **Prayer times** (`PrayerTimes`): computed on the device, Egyptian General Authority method (Fajr 19.5°, Isha 17.5°),
+  Tripoli. An optional adhan banner can be toggled by voice.
+- **Weather** (`WeatherClient`): Open-Meteo, no key. Tripoli by default; other cities through Open-Meteo geocoding
+  (the model sends city names in English).
+- **Arabic UI** (`values-ar/strings.xml`, `Lang`): overlay, player, errors and spoken messages follow the spoken
+  language, with RTL layout.
+
+## Test hook
+`am broadcast -a com.tv.smartassist.TEST_TEXT -n com.tv.smartassist/.ConfigReceiver --es text "<command>" [--es lang ar] [--ez ui true]`
+- Runs headless by default and logs `DECISION`, `STATUS`, `SPEAK[lang]`, `ANSWER`, `LIST` and `BODY` under
+  `SmartAssistTest`. The same lines are mirrored to PerfLog.
+- `--ez ui true` shows the overlay instead. The voice checklist is in `../TESTING.md`.
+- Typed run on 2026-11-29: 25 of 27 passed. The two failures were web questions: the Search quota was exhausted, then
+  Google returned 503s.
+
+## IPTV player compatibility
+Playback order:
+1. Built-in Media3 player (`TvPlayerActivity`). It needs no other app.
+2. VLC (`org.videolan.vlc`).
+3. IPTV Smarters' internal player (`com.nst.iptvsmarterstvbox/.view.demo.PlayerActivity`).
+
+Step 3 was **only tested with IPTV Smarters 3.1.5.1 (versionCode 112)**. Other versions may rename or remove that
+activity. Keep VLC installed as the dependable fallback. IPTV Smarters itself is third-party software and isn't in this repo.
+
+## Known limits
+- The free Gemini key's Google Search quota runs out quickly.
+- Reminder and sleep banners start from the background. Android 10+ background-activity rules may block them on some
+  TVs; this hasn't been tested on a real alarm yet.
+- French has no UI translation and falls back to English.

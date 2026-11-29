@@ -4,3 +4,4 @@ changes-*.md
 .env
 movies-broken.csv
 tools/movies-*.csv
+private/

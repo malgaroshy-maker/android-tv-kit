@@ -163,7 +163,7 @@ pressing Shahid cycles **Mouse → Scroll → D-pad**; OK taps via a persistent 
 - Verify reachability from outside Giga with check-host.net only if I ask.
 
 ### 10. Smart Assist (Gemini voice assistant)
-Read `docs\SmartAssist-technical.md` first. Then:
+Read `docs\SmartAssist-technical.md` (1.0 architecture) and `docs\SmartAssist-1.1.md` (current version) first. Then:
 - Help me create a free Gemini API key at https://aistudio.google.com/apikey (I do it in my browser).
 - `adb install -r apps\SmartAssist.apk`, `pm grant com.tv.smartassist android.permission.RECORD_AUDIO`,
   `appops set com.tv.smartassist GET_USAGE_STATS allow`.
@@ -173,8 +173,21 @@ Read `docs\SmartAssist-technical.md` first. Then:
   Assist & voice input, or `settings put secure voice_interaction_service com.tv.smartassist/.AssistantVoiceInteractionService`,
   `assistant` likewise, `voice_recognition_service com.tv.smartassist/.AssistantRecognitionService`), then
   disable `com.google.android.katniss` **only after** I confirm the mic button opens Smart Assist.
-- Test with `DUMP_PERF`, `GET_EPG`, `PLAY_LIVE` broadcasts (see the technical doc), then I try voice.
-- Watch memory afterwards (it runs in the background).
+- Version 1.1: all its broadcasts are protected by the `DUMP` permission. They work from `adb shell`, but not from other apps.
+- Run the typed regression checks through the TEST_TEXT hook. It runs a command without the mic; read the results in
+  `adb logcat -s SmartAssistTest`:
+  `am broadcast -a com.tv.smartassist.TEST_TEXT -n com.tv.smartassist/.ConfigReceiver --es text "<command>" --es lang ar`
+  Use the commands in `KIT\TESTING.md`, then I test by voice with the same list.
+- **IPTV player version:** Smart Assist plays streams in its **own built-in player**, so IPTV Smarters isn't required.
+  If that fails, it falls back to VLC, then IPTV Smarters' internal player. That hook
+  (`com.nst.iptvsmarterstvbox.view.demo.PlayerActivity`) was only tested on **IPTV Smarters 3.1.5.1**. During Phase 1,
+  report my Smarters version (`dumpsys package com.nst.iptvsmarterstvbox | grep versionName`). If it's different, make
+  sure VLC is installed (Play Store) so the fallback still works, and tell me the hook may not work on my version.
+- Free Gemini keys have a small **Google Search quota**. When it runs out, live questions (news, scores) are answered
+  without search and start with "Without a live search…". That's expected, not a bug.
+- Optional extras (ask me): `appops set com.tv.smartassist SCHEDULE_EXACT_ALARM allow`. This makes match reminders
+  and the sleep timer fire on time.
+- Watch memory afterwards: it runs in the background (~90 MB).
 
 ### 11. Health check & report
 Re-check Wi-Fi, free RAM/storage, accessibility services, launcher, assistant binding; reboot once and confirm

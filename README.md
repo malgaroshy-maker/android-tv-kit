@@ -26,7 +26,7 @@ shows a menu, and only applies what you tick. Every change is reversible and log
 | 7 | Remote | Bluetooth voice pairing, remap Netflix/Prime buttons (Key Mapper) |
 | 8 | Mouse pointer | On the Shahid button, for phone-style apps (Evvoli/Realtek only) |
 | 9 | Giga IPTV | Wizzi server moved to `wizzitv.ly`; movie availability checker |
-| 10 | Smart Assist | Gemini voice assistant (Arabic/English) for movies, series, live TV, EPG |
+| 10 | Smart Assist 1.1 | Gemini voice assistant (Arabic/English): movies, series, live TV, EPG, follow-up questions, resume, match reminders, sleep timer, prayer times, weather, auto-HDMI |
 | 11 | Health check | Verify, reboot test, change log |
 
 ## Contents
@@ -35,6 +35,7 @@ shows a menu, and only applies what you tick. Every change is reversible and log
 |---|---|
 | `MASTER_PROMPT.md` | The prompt for Claude Code |
 | `GUIDE_AR.md` | Arabic guide |
+| `TESTING.md` | Voice test checklist for Smart Assist 1.1 (Arabic + English) |
 | `apps/SmartAssist.apk` | Smart Assist voice assistant (no keys inside; you add your own Gemini key) |
 | `apps/MousePointer-ShahidKey.apk` | Patched MATVT pointer (see below) |
 | `tools/check-movies.ps1` | Lists which IPTV movies actually play (you run it and enter your own login) |
@@ -47,7 +48,12 @@ shows a menu, and only applies what you tick. Every change is reversible and log
   It uses the package name `net.mbc.shahidTV` only so the TV firmware's Shahid button launches it; it is
   **not affiliated with MBC/Shahid** and contains none of their code or branding. Source and patch:
   `source/matvt-src.zip`, `source/matvt-shahidkey.patch`. Licensed GPL-3.0 like the original.
-- **Smart Assist** needs your own free Gemini API key from https://aistudio.google.com/apikey.
+- **Smart Assist** needs your own free Gemini API key from https://aistudio.google.com/apikey. Source:
+  https://github.com/malgaroshy-maker/smart-assist-tv. What's new in 1.1: `docs/SmartAssist-1.1.md`. The free key's
+  Google Search quota is small; when it's used up, live questions are answered without search (it says so).
+- **IPTV player version:** Smart Assist has its own built-in player, so IPTV Smarters isn't required. Its fallback hook
+  into IPTV Smarters was only tested on **IPTV Smarters 3.1.5.1**; other versions may not work, so install **VLC** too.
+  IPTV Smarters isn't included here (third-party software); get it from its official source.
 - **Giga IPTV** works only on the Giga network.
 - No passwords, API keys or modded/cracked apps are included. Claude won't install modded apps or log in for you.
 - ADB tools are downloaded from Google by Claude when needed.
