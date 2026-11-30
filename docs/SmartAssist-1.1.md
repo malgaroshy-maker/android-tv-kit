@@ -167,3 +167,22 @@ See the smart-assist-tv README, "What is new in 1.2.0", for the full list.
   - AYA film search fails honestly: AYA's own search returns nothing.
   - The AYA live-match test was not possible because no match was live at the time.
   - Safety: no download, install, Telegram or website clicks.
+
+---
+
+## Version 1.4.0 (2026-11-30)
+- **Home** is Netflix-style and right-to-left:
+  - a smart hero banner (my team live, then a big live match, then continue watching, then a new film);
+  - rows: continue watching, my teams (next fixture, last result, league position), today's matches from all sources
+    with source chips, favourite channels, and new & trending.
+- **Closing apps**:
+  - "شنو اللي يشتغل؟" names the app that is playing sound;
+  - "سكر كل شي" force-stops all non-system apps (Key Mapper, the pointer, the launcher and Smart Assist are protected);
+  - **auto-stop** closes an app 30 s after you leave it while it still plays sound (SmartTube and VLC are exempt).
+  - Tested on the TV: auto-stop closed Drama Live, and stop-all closed 13 apps.
+  - Long-press Back is **not working yet**: the TV does not deliver key events to the service.
+- **Fallback**: when an app fails, the other sources are offered in the picker.
+- **Assistant binding**: updating the app can clear the TV's assistant setting (the mic button then does nothing).
+  Smart Assist now restores it itself on start and on update. Manual fix:
+  `settings put secure voice_interaction_service com.tv.smartassist/.AssistantVoiceInteractionService`
+  (and set `assistant` to the same value).
