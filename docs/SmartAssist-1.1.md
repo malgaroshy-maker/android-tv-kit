@@ -180,7 +180,7 @@ See the smart-assist-tv README, "What is new in 1.2.0", for the full list.
   - "سكر كل شي" force-stops all non-system apps (Key Mapper, the pointer, the launcher and Smart Assist are protected);
   - **auto-stop** closes an app 30 s after you leave it while it still plays sound (SmartTube and VLC are exempt).
   - Tested on the TV: auto-stop closed Drama Live, and stop-all closed 13 apps.
-  - Long-press Back is **not working yet**: the TV does not deliver key events to the service.
+  - Long-press Back was dropped: this TV does not pass Back presses to accessibility services.
 - **Fallback**: when an app fails, the other sources are offered in the picker.
 - **Assistant binding**: updating the app can clear the TV's assistant setting (the mic button then does nothing).
   Smart Assist now restores it itself on start and on update. Manual fix:

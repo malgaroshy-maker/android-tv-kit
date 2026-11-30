@@ -202,7 +202,6 @@ Read `docs\SmartAssist-technical.md` (1.0 architecture) and `docs\SmartAssist-1.
   - Check the pilot with `TEST_TEXT` commands such as "شغل ام بي سي 2 في دراما لايف" and "شغل bein sports 1 على أوسكار".
     The perf log `PILOT …` lines show each step.
 - Streaming apps keep playing after you press Home on these TVs. Smart Assist 1.4 can stop them:
-  - long-press Back;
   - say "سكر كل شي";
   - or let auto-stop close them 30 s after you leave (SmartTube and VLC are exempt).
 
