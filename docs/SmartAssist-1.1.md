@@ -142,3 +142,28 @@ See the smart-assist-tv README, "What is new in 1.2.0", for the full list.
   - "شغل ام بي سي 2 في دراما لايف" opened the live player in 2 steps (about 9 s).
   - The pilot closes the pop-up ads and the modder pop-up itself. It now reads the topmost window, so it can see those dialogs.
   - It counts a video screen (one with no UI nodes) as success.
+
+---
+
+## Version 1.3.0 (2026-11-30): AYA, Drama Live and Oscar TV
+- **Supported apps and players.**
+  - Oscar TV (`com.drama.mp4`) plays through TDM (`com.tdm.manager`). TDM's download and install screens are never used.
+  - AYA plays through WIZ (`com.wiz.videoplayer`).
+  - Drama Live plays inside the app.
+- **Recipes.** Steps that worked are replayed: Drama Live channels open about 1.6 s after the app appears, about 8-10 s
+  in total. Learned recipes can be reset with `am broadcast -a com.tv.smartassist.CLEAR_RECIPES -n com.tv.smartassist/.ConfigReceiver [--es pkg <package>]`.
+- **Catalog index.** Runs only when the TV is idle. Run it by hand with
+  `RUN_INDEX --es pkg aya|drama|oscar [--ez matches true]`. Oscar indexed 116 entries and its match list is correct.
+  AYA's films page often won't load, so AYA indexes only its matches.
+- **One search.** When a title is in several sources, a picker lets you choose. "شغل X" now also checks films when
+  the model guesses "series".
+- **Pop-ups and health.** Pop-ups are closed automatically (not while the pilot is working), and "هل آية شغالة؟" reports app health.
+- **Device tests, 2026-11-30.**
+  - Passed:
+    - Drama Live: MBC 2 and beIN 1.
+    - Oscar: beIN 1 in TDM, the film/series عنبر الموت in TDM, and today's matches read correctly.
+    - "هل آية شغالة؟".
+    - "شغل صقر وكناريا" plays from Wizzi with a resume prompt.
+  - AYA film search fails honestly: AYA's own search returns nothing.
+  - The AYA live-match test was not possible because no match was live at the time.
+  - Safety: no download, install, Telegram or website clicks.
