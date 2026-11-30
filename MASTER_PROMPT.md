@@ -188,6 +188,23 @@ Read `docs\SmartAssist-technical.md` (1.0 architecture) and `docs\SmartAssist-1.
 - Optional extras (ask me): `appops set com.tv.smartassist SCHEDULE_EXACT_ALARM allow`. This makes match reminders
   and the sleep timer fire on time.
 - Watch memory afterwards: it runs in the background (~90 MB).
+- **App Pilot (1.2+), optional, ask me.** Smart Assist can operate other streaming apps through an accessibility
+  service.
+  - Supported apps: AYA TV (`com.live.ayatvpro`, plays through WIZ `com.wiz.videoplayer`), Drama Live
+    (`com.sneig.livedrama`), and Oscar TV (`com.drama.mp4`, needs TDM `com.tdm.manager`).
+  - To enable it, read `settings get secure enabled_accessibility_services`. Then **append**
+    `:com.tv.smartassist/.PilotAccessibilityService` and write the value back, keeping Key Mapper and the pointer.
+  - These apps are third-party sideloads, usually from unofficial sources. **Never install them yourself.** Copy the
+    APK files to `/sdcard/Download/` and let me install them (X-plore, or SAI for split APKs).
+  - TDM is signed with Android's public test key. Tell me that before I install it.
+  - Never accept these apps' terms or consent screens for me, and never click their download, Telegram or website
+    buttons.
+  - Check the pilot with `TEST_TEXT` commands such as "شغل ام بي سي 2 في دراما لايف" and "شغل bein sports 1 على أوسكار".
+    The perf log `PILOT …` lines show each step.
+- Streaming apps keep playing after you press Home on these TVs. Smart Assist 1.4 can stop them:
+  - long-press Back;
+  - say "سكر كل شي";
+  - or let auto-stop close them 30 s after you leave (SmartTube and VLC are exempt).
 
 ### 11. Health check & report
 Re-check Wi-Fi, free RAM/storage, accessibility services, launcher, assistant binding; reboot once and confirm
