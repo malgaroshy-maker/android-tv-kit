@@ -186,3 +186,15 @@ See the smart-assist-tv README, "What is new in 1.2.0", for the full list.
   Smart Assist now restores it itself on start and on update. Manual fix:
   `settings put secure voice_interaction_service com.tv.smartassist/.AssistantVoiceInteractionService`
   (and set `assistant` to the same value).
+
+---
+
+## Version 1.4.1 (2026-11-30)
+- "Is there a match now? play it" plays the live match.
+- "What romantic comedies are on Oscar?" answers with a list from Oscar's index; picking one opens it.
+- Pilot:
+  - A repeated click is retried as select + OK, then a tap.
+  - After 4 identical steps the pilot stops.
+  - A season helper selects the season tab and moves down to the episodes.
+- Known issue: Oscar can still open the wrong episode of a series (its episode labels are not matched yet).
+- The assistant binding is restored automatically after updates.

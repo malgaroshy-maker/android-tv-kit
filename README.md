@@ -26,8 +26,9 @@ shows a menu, and only applies what you tick. Every change is reversible and log
 | 7 | Remote | Bluetooth voice pairing, remap Netflix/Prime buttons (Key Mapper) |
 | 8 | Mouse pointer | On the Shahid button, for phone-style apps (Evvoli/Realtek only) |
 | 9 | Giga IPTV | Wizzi server moved to `wizzitv.ly`; movie availability checker |
-| 10 | Smart Assist 1.1 | Gemini voice assistant (Arabic/English): movies, series, live TV, EPG, follow-up questions, resume, match reminders, sleep timer, prayer times, weather, auto-HDMI |
-| 11 | Health check | Verify, reboot test, change log |
+| 10 | Smart Assist 1.4 | Gemini voice assistant (Arabic/English): Wizzi movies/series/live TV, Netflix-style Home, my teams (fixtures, results, table), reminders, sleep timer, prayer times, weather, closes streaming apps |
+| 11 | Streaming apps + App Pilot | AYA (+WIZ), Oscar TV (+TDM), Drama Live driven by voice; you install these apps yourself |
+| 12 | Health check | Verify, reboot test, change log |
 
 ## Contents
 

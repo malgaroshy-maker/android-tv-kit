@@ -62,8 +62,9 @@ recommend for my TV based on Phase 1, and mark any that don't apply to my model.
 7. **Remote** — Bluetooth pairing (voice mic), remap Netflix/Prime buttons (Key Mapper)
 8. **Mouse pointer on the Shahid button** — for phone-style apps (Evvoli/Realtek only)
 9. **Giga IPTV (Wizzi)** — fix IPTV Smarters server address, check which movies work
-10. **Smart Assist** — Gemini voice assistant (Arabic/English) that plays movies/series/live TV by voice
-11. **Health check & report** — final verification and a summary of everything changed
+10. **Smart Assist 1.4** — Gemini voice assistant (Arabic/English): plays Wizzi movies/series/live TV by voice; Netflix-style Home; my teams, fixtures, tables; reminders; prayer/weather; closes streaming apps
+11. **Streaming apps + App Pilot** — AYA (+WIZ player), Oscar TV (+TDM), Drama Live, driven by voice through Smart Assist (I install the apps myself)
+12. **Health check & report** — final verification and a summary of everything changed
 
 ## Phase 3 — Modules (do only the ticked ones, in this order)
 
@@ -187,7 +188,16 @@ Read `docs\SmartAssist-technical.md` (1.0 architecture) and `docs\SmartAssist-1.
   without search and start with "Without a live search…". That's expected, not a bug.
 - Optional extras (ask me): `appops set com.tv.smartassist SCHEDULE_EXACT_ALARM allow`. This makes match reminders
   and the sleep timer fire on time.
-- Watch memory afterwards: it runs in the background (~90 MB).
+- **After every Smart Assist install or update**, check that `settings get secure voice_interaction_service` is
+  `com.tv.smartassist/.AssistantVoiceInteractionService`. An update once cleared it and the mic button did nothing.
+  Smart Assist 1.4.1+ restores it by itself, but verify it.
+- **Ask me my favourite teams and my city.**
+  - Add each team with TEST_TEXT "ضيف <team> لفرقي". It then appears on the Home screen with fixtures, results and
+    table position, and match reminders are set automatically.
+  - Prayer times are computed for **Tripoli only**. If I live elsewhere, tell me they'll be off by a few minutes.
+  - Weather works for any city by voice ("الطقس في بنغازي").
+- Smart Assist Home is its own launcher icon "Smart Assist". Keep Projectivy as the TV home.
+- Watch memory afterwards: it runs in the background (~80–90 MB).
 - **App Pilot (1.2+), optional, ask me.** Smart Assist can operate other streaming apps through an accessibility
   service.
   - Supported apps: AYA TV (`com.live.ayatvpro`, plays through WIZ `com.wiz.videoplayer`), Drama Live
@@ -205,7 +215,34 @@ Read `docs\SmartAssist-technical.md` (1.0 architecture) and `docs\SmartAssist-1.
   - say "سكر كل شي";
   - or let auto-stop close them 30 s after you leave (SmartTube and VLC are exempt).
 
-### 11. Health check & report
+### 11. Streaming apps + App Pilot (needs module 10)
+- The apps are **not in this repo** (third-party). I get the APKs from the kit owner and copy them to my PC.
+  You copy them to the TV's `/sdcard/Download/` with `adb push`, and **I install them myself** with X-plore, or SAI
+  for split APKs like TDM.
+  - AYA TV Pro (`com.live.ayatvpro`) plays through **WIZ Video Player** (`com.wiz.videoplayer`). I accept WIZ's
+    first-run agreement myself.
+  - Oscar TV (`com.drama.mp4`) needs **TDM** (`com.tdm.manager`). TDM is signed with Android's public test key, so
+    tell me that before I install it.
+  - Drama Live (`com.sneig.livedrama`). If it's a modded build, never click its Telegram or website buttons.
+- Enable Smart Assist's pilot accessibility service by **appending** it to the existing list. Never remove Key Mapper
+  or the pointer:
+  1. Read `settings get secure enabled_accessibility_services`.
+  2. Write back `<value>:com.tv.smartassist/.PilotAccessibilityService`.
+  3. Set `settings put secure accessibility_enabled 1`.
+- Index the apps once: `am broadcast -a com.tv.smartassist.RUN_INDEX -n com.tv.smartassist/.ConfigReceiver --es pkg oscar`,
+  then the same with `--es pkg drama` and `--es pkg aya`.
+- Test with TEST_TEXT, one at a time, and show me the `PILOT …` lines from DUMP_PERF:
+  - "شغل ام بي سي 2 في دراما لايف"
+  - "شغل bein sports 1 على أوسكار"
+  - "شنو المباريات على أوسكار اليوم"
+  - "شنو الأفلام الكوميدية في أوسكار؟"
+- **Safety:** never accept terms or consent for me, never click download, install, update, subscription, Telegram or
+  website controls, and never install the apps yourself.
+- **Afterwards:** apps can keep playing in the background after Home. Smart Assist stops them 30 s after I leave, or
+  when I say "سكر كل شي" (SmartTube and VLC are exempt from the 30 s stop). Check that with
+  `dumpsys audio | grep state:started`.
+
+### 12. Health check & report
 Re-check Wi-Fi, free RAM/storage, accessibility services, launcher, assistant binding; reboot once and confirm
 everything comes back (Key Mapper normal triggers, pointer app, assistant). Write `KIT\changes-<date>.md` in
 Arabic + English: what changed, how to undo each item, and anything that needs me (router settings, logins).
