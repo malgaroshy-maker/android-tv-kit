@@ -132,3 +132,13 @@ See the smart-assist-tv README, "What is new in 1.2.0", for the full list.
   - In the test, an AYA ad opened a downloader app with an unknown APK link; nothing was downloaded.
   - AYA asks you to download its own external player ("WIZPLAYER", from a MediaFire link) before movies and series will play.
   - The pilot correctly refuses to do that. Installing that player is the owner's own decision, and Claude won't install it.
+
+**App Pilot results (2026-11-30)**
+- **AYA TV Pro**
+  - Movies and series are handed to AYA's own player, WIZ Video Player (`com.wiz.videoplayer`), which the owner installed.
+  - The pilot treats that hand-off as success.
+  - On first launch, WIZ shows a usage agreement and a consent screen. The owner has to accept these once by hand.
+- **Drama Live**
+  - "شغل ام بي سي 2 في دراما لايف" opened the live player in 2 steps (about 9 s).
+  - The pilot closes the pop-up ads and the modder pop-up itself. It now reads the topmost window, so it can see those dialogs.
+  - It counts a video screen (one with no UI nodes) as success.
