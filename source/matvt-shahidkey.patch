@@ -1,4 +1,4 @@
-﻿diff --git a/app/build.gradle b/app/build.gradle
+diff --git a/app/build.gradle b/app/build.gradle
 index c521a60..d585785 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
@@ -118,6 +118,86 @@ index 8e0eac8..186d110 100644
 -</manifest>
 \ No newline at end of file
 +</manifest>
+diff --git a/app/src/main/java/io/github/virresh/matvt/InjectServer.java b/app/src/main/java/io/github/virresh/matvt/InjectServer.java
+new file mode 100644
+index 0000000..b9ef65f
+--- /dev/null
++++ b/app/src/main/java/io/github/virresh/matvt/InjectServer.java
+@@ -0,0 +1,74 @@
++package io.github.virresh.matvt;
++
++import android.os.SystemClock;
++import android.view.InputDevice;
++import android.view.MotionEvent;
++
++import java.io.BufferedReader;
++import java.io.InputStreamReader;
++import java.lang.reflect.Method;
++
++/**
++ * Long-running touch injector, started once via ADB shell:
++ *   CLASSPATH=<apk> app_process / io.github.virresh.matvt.InjectServer
++ * Runs as the shell user (allowed to inject input). Reads commands from stdin:
++ *   tap X Y
++ *   swipe X1 Y1 X2 Y2 DURATION_MS
++ * Avoids the ~1s JVM start-up of "input tap" for every click.
++ */
++public class InjectServer {
++    private static Object inputManager;
++    private static Method injectMethod;
++
++    public static void main(String[] args) throws Exception {
++        Class<?> im = Class.forName("android.hardware.input.InputManager");
++        inputManager = im.getDeclaredMethod("getInstance").invoke(null);
++        injectMethod = im.getMethod("injectInputEvent", android.view.InputEvent.class, int.class);
++        System.out.println("READY");
++        System.out.flush();
++        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
++        String line;
++        while ((line = in.readLine()) != null) {
++            try {
++                String[] p = line.trim().split("\\s+");
++                if (p[0].equals("tap")) {
++                    tap(Float.parseFloat(p[1]), Float.parseFloat(p[2]));
++                } else if (p[0].equals("swipe")) {
++                    swipe(Float.parseFloat(p[1]), Float.parseFloat(p[2]),
++                          Float.parseFloat(p[3]), Float.parseFloat(p[4]), Integer.parseInt(p[5]));
++                } else if (p[0].equals("quit")) {
++                    break;
++                }
++            } catch (Throwable t) {
++                System.out.println("ERR " + t);
++                System.out.flush();
++            }
++        }
++    }
++
++    private static void inject(long down, int action, float x, float y) throws Exception {
++        MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
++        e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
++        injectMethod.invoke(inputManager, e, 0); // 0 = INJECT_INPUT_EVENT_MODE_ASYNC
++        e.recycle();
++    }
++
++    private static void tap(float x, float y) throws Exception {
++        long down = SystemClock.uptimeMillis();
++        inject(down, MotionEvent.ACTION_DOWN, x, y);
++        Thread.sleep(30);
++        inject(down, MotionEvent.ACTION_UP, x, y);
++    }
++
++    private static void swipe(float x1, float y1, float x2, float y2, int duration) throws Exception {
++        long down = SystemClock.uptimeMillis();
++        inject(down, MotionEvent.ACTION_DOWN, x1, y1);
++        int steps = Math.max(5, duration / 15);
++        for (int i = 1; i <= steps; i++) {
++            float f = (float) i / steps;
++            inject(down, MotionEvent.ACTION_MOVE, x1 + (x2 - x1) * f, y1 + (y2 - y1) * f);
++            Thread.sleep(Math.max(1, duration / steps));
++        }
++        inject(down, MotionEvent.ACTION_UP, x2, y2);
++    }
++}
 diff --git a/app/src/main/java/io/github/virresh/matvt/engine/impl/MouseEmulationEngine.java b/app/src/main/java/io/github/virresh/matvt/engine/impl/MouseEmulationEngine.java
 index eb96722..a8ee5a8 100644
 --- a/app/src/main/java/io/github/virresh/matvt/engine/impl/MouseEmulationEngine.java
@@ -206,6 +286,175 @@ index eb96722..a8ee5a8 100644
      private void setMouseModeEnabled(boolean enable) {
          if (enable) {
              // Enable Mouse Mode
+diff --git a/app/src/main/java/io/github/virresh/matvt/gui/ToggleActivity.java b/app/src/main/java/io/github/virresh/matvt/gui/ToggleActivity.java
+new file mode 100644
+index 0000000..8b9d3c7
+--- /dev/null
++++ b/app/src/main/java/io/github/virresh/matvt/gui/ToggleActivity.java
+@@ -0,0 +1,24 @@
++package io.github.virresh.matvt.gui;
++
++import android.app.Activity;
++import android.content.Intent;
++import android.os.Bundle;
++
++import io.github.virresh.matvt.services.MouseEventService;
++
++/**
++ * Launched when the TV firmware "opens Shahid" (Shahid remote button).
++ * Toggles the mouse pointer and closes immediately, returning to the previous app.
++ * If the accessibility service isn't running, opens the settings screen instead.
++ */
++public class ToggleActivity extends Activity {
++    @Override
++    protected void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        if (!MouseEventService.toggleFromOutside()) {
++            startActivity(new Intent(this, GuiActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
++        }
++        finish();
++        overridePendingTransition(0, 0);
++    }
++}
+diff --git a/app/src/main/java/io/github/virresh/matvt/helper/AdbShell.java b/app/src/main/java/io/github/virresh/matvt/helper/AdbShell.java
+new file mode 100644
+index 0000000..9cc0e2c
+--- /dev/null
++++ b/app/src/main/java/io/github/virresh/matvt/helper/AdbShell.java
+@@ -0,0 +1,133 @@
++package io.github.virresh.matvt.helper;
++
++import android.content.Context;
++import android.os.Handler;
++import android.os.HandlerThread;
++import android.os.Looper;
++import android.os.SystemClock;
++import android.util.Log;
++
++import com.tananaev.adblib.AdbBase64;
++import com.tananaev.adblib.AdbConnection;
++import com.tananaev.adblib.AdbCrypto;
++import com.tananaev.adblib.AdbStream;
++
++import java.io.File;
++import java.io.IOException;
++import java.net.InetSocketAddress;
++import java.net.Socket;
++import java.nio.charset.StandardCharsets;
++import java.util.concurrent.TimeUnit;
++
++/**
++ * Sends touch input through the TV's own ADB daemon (localhost:5555), because this TV's
++ * firmware ignores accessibility-dispatched gestures. A persistent injector process
++ * (InjectServer, run via app_process as the shell user) makes taps near-instant.
++ * The first connection triggers the system "Allow USB debugging?" prompt once.
++ */
++public class AdbShell {
++    private static final String TAG = "MATVT_ADB";
++    private static Handler handler;
++    private static AdbCrypto crypto;
++    private static AdbConnection connection;
++    private static Socket socket;
++    private static AdbStream injector;
++    private static String apkPath;
++
++    public static synchronized void init(Context ctx) {
++        if (handler != null) return;
++        apkPath = ctx.getApplicationInfo().sourceDir;
++        HandlerThread t = new HandlerThread("LocalAdb");
++        t.start();
++        handler = new Handler(t.getLooper());
++        final Context app = ctx.getApplicationContext();
++        handler.post(() -> {
++            try {
++                AdbBase64 b64 = data -> android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP);
++                File pub = new File(app.getFilesDir(), "adb_pub.bin");
++                File priv = new File(app.getFilesDir(), "adb_priv.bin");
++                if (pub.exists() && priv.exists()) {
++                    crypto = AdbCrypto.loadAdbKeyPair(b64, priv, pub);
++                } else {
++                    crypto = AdbCrypto.generateAdbKeyPair(b64);
++                    crypto.saveAdbKeyPair(priv, pub);
++                }
++                ensureInjector(FIRST_HANDSHAKE_TIMEOUT_MS); // long: first run waits for "Allow USB debugging?"
++            } catch (Exception e) {
++                Log.e(TAG, "ADB init failed", e);
++            }
++        });
++    }
++
++    private static void ensureInjector(long handshakeMs) throws Exception {
++        if (injector != null && !injector.isClosed()) return;
++        if (connection == null) {
++            socket = new Socket();
++            socket.connect(new InetSocketAddress("127.0.0.1", 5555), CONNECT_TIMEOUT_MS);
++            connection = AdbConnection.create(socket, crypto);
++            if (!connection.connect(handshakeMs, TimeUnit.MILLISECONDS, false)) {
++                throw new IOException("adbd handshake timed out");
++            }
++            Log.i(TAG, "Connected to local adbd");
++        }
++        injector = connection.open("shell:CLASSPATH=" + apkPath
++                + " app_process / io.github.virresh.matvt.InjectServer");
++        Log.i(TAG, "Injector started");
++    }
++
++    private static void reset() {
++        try { if (injector != null) injector.close(); } catch (Exception ignored) {}
++        try { if (connection != null) connection.close(); } catch (Exception ignored) {}
++        try { if (socket != null) socket.close(); } catch (Exception ignored) {}
++        injector = null;
++        connection = null;
++        socket = null;
++    }
++
++    private static void send(final String line) {
++        if (handler == null) return;
++        final long queuedAt = SystemClock.uptimeMillis();
++        handler.post(() -> {
++            // A tap that waited behind a stalled connection would land on a stale screen: drop it.
++            if (SystemClock.uptimeMillis() - queuedAt > STALE_MS) {
++                Log.w(TAG, "Dropped stale command: " + line);
++                return;
++            }
++            for (int attempt = 0; attempt < 2; attempt++) {
++                // Watchdog: if adbd stalls, closing the socket unblocks the waiting adblib call.
++                watchdog.postDelayed(KILL_STALLED, OP_TIMEOUT_MS);
++                try {
++                    ensureInjector(HANDSHAKE_TIMEOUT_MS);
++                    injector.write((line + "\n").getBytes(StandardCharsets.UTF_8));
++                    return;
++                } catch (Exception e) {
++                    Log.e(TAG, "Injector write failed (attempt " + attempt + "): " + line, e);
++                    reset();
++                } finally {
++                    watchdog.removeCallbacks(KILL_STALLED);
++                }
++            }
++        });
++    }
++
++    private static final int CONNECT_TIMEOUT_MS = 2000;
++    private static final long HANDSHAKE_TIMEOUT_MS = 4000;
++    private static final long FIRST_HANDSHAKE_TIMEOUT_MS = 60000;
++    private static final long OP_TIMEOUT_MS = 6000;
++    private static final long STALE_MS = 1500;
++
++    private static final Handler watchdog = new Handler(Looper.getMainLooper());
++    private static final Runnable KILL_STALLED = () -> {
++        Log.w(TAG, "adbd call stalled; closing socket");
++        Socket s = socket;
++        try { if (s != null) s.close(); } catch (Exception ignored) {}
++    };
++
++    public static void tap(int x, int y) {
++        send("tap " + x + " " + y);
++    }
++
++    public static void swipe(int x1, int y1, int x2, int y2, int durationMs) {
++        send("swipe " + x1 + " " + y1 + " " + x2 + " " + y2 + " " + durationMs);
++    }
++}
 diff --git a/app/src/main/java/io/github/virresh/matvt/helper/Helper.java b/app/src/main/java/io/github/virresh/matvt/helper/Helper.java
 index c985a90..afeb47f 100644
 --- a/app/src/main/java/io/github/virresh/matvt/helper/Helper.java

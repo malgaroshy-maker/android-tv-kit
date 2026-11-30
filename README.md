@@ -48,7 +48,8 @@ shows a menu, and only applies what you tick. Every change is reversible and log
 - **Mouse pointer app** is a modified build of [MATVT](https://github.com/virresh/matvt) v1.0.6 (GPL-3.0).
   It uses the package name `net.mbc.shahidTV` only so the TV firmware's Shahid button launches it; it is
   **not affiliated with MBC/Shahid** and contains none of their code or branding. Source and patch:
-  `source/matvt-src.zip`, `source/matvt-shahidkey.patch`. Licensed GPL-3.0 like the original.
+  `source/matvt-src.zip` (the full modified source, ready to build) and `source/matvt-shahidkey.patch` (the
+  changes against MATVT v1.0.6). Licensed GPL-3.0 like the original.
 - **Smart Assist** needs your own free Gemini API key from https://aistudio.google.com/apikey. Source:
   https://github.com/malgaroshy-maker/smart-assist-tv. What's new in 1.1: `docs/SmartAssist-1.1.md`. The free key's
   Google Search quota is small; when it's used up, live questions are answered without search (it says so).

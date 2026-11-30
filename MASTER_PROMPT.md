@@ -149,7 +149,7 @@ pressing Shahid cycles **Mouse → Scroll → D-pad**; OK taps via a persistent 
 - Settings screen: `am start -n net.mbc.shahidTV/io.github.virresh.matvt.gui.GuiActivity`.
 - Verify: open a phone-style app, launch the toggle activity, check logcat `MOUSE_EMULATION: Tap at` and
   `MATVT_ADB: Injector started`, then I test with the remote.
-- Source + patch are in `KIT\source` (MATVT v1.0.6 + `matvt-shahidkey.patch`) if it needs rebuilding
+- The modified source is `KIT\source\matvt-src.zip` (already patched; `matvt-shahidkey.patch` shows the changes) if it needs rebuilding
   (JDK 17, Android SDK 34, `gradlew assembleDebug`).
 - On other TV brands: skip this; use the normal MATVT from GitHub `virresh/matvt` and test whether gestures work.
 
