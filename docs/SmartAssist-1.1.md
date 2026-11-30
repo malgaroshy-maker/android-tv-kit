@@ -103,3 +103,32 @@ activity. Keep VLC installed as the dependable fallback. IPTV Smarters itself is
 - Reminder and sleep banners start from the background. Android 10+ background-activity rules may block them on some
   TVs; this hasn't been tested on a real alarm yet.
 - French has no UI translation and falls back to English.
+
+---
+
+## Version 1.2.0 (2026-11-30)
+See the smart-assist-tv README, "What is new in 1.2.0", for the full list.
+
+**Player**
+- OK pauses on the first press.
+- Holding the arrows seeks faster, and number keys 1-9 jump to 10-90 %.
+- A control row (press down): episodes, audio, subtitles, speed and aspect.
+- Auto next episode, skip intro, and a live channel list with now/next.
+- Voice while watching: وقف / كمل / رجع 30 ثانية / ترجمة عربي.
+
+**Smart Assist Home** is a new launcher icon. The diagnostics screen moved to its Settings row.
+
+**My team mode**
+- "ضيف برشلونة لفرقي" sets reminders automatically for the next 7 days.
+- Results and league tables come from ESPN.
+
+**App Pilot**
+- What it does: reads another app's screen through an accessibility service (`com.tv.smartassist/.PilotAccessibilityService`, appended to the existing services).
+- Safety:
+  - Never clicks download, install, update, purchase or login buttons.
+  - If an ad opens another app, it goes back.
+  - If a downloader, store or browser opens, it closes it and stops.
+- Tested on AYA TV Pro 3.17: the pilot navigated and searched correctly.
+  - In the test, an AYA ad opened a downloader app with an unknown APK link; nothing was downloaded.
+  - AYA asks you to download its own external player ("WIZPLAYER", from a MediaFire link) before movies and series will play.
+  - The pilot correctly refuses to do that. Installing that player is the owner's own decision, and Claude won't install it.
