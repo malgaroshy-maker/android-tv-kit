@@ -199,7 +199,7 @@ index 0000000..b9ef65f
 +    }
 +}
 diff --git a/app/src/main/java/io/github/virresh/matvt/engine/impl/MouseEmulationEngine.java b/app/src/main/java/io/github/virresh/matvt/engine/impl/MouseEmulationEngine.java
-index eb96722..a8ee5a8 100644
+index eb96722..85374b7 100644
 --- a/app/src/main/java/io/github/virresh/matvt/engine/impl/MouseEmulationEngine.java
 +++ b/app/src/main/java/io/github/virresh/matvt/engine/impl/MouseEmulationEngine.java
 @@ -167,14 +167,21 @@ public class MouseEmulationEngine {
@@ -248,7 +248,22 @@ index eb96722..a8ee5a8 100644
      private static GestureDescription createClick (PointF clickPoint, long duration) {
          final int DURATION = 1 + (int) duration;
          Log.i(LOG_TAG, "Actual Duration used -- " + DURATION);
-@@ -339,7 +347,14 @@ public class MouseEmulationEngine {
+@@ -290,12 +298,14 @@ public class MouseEmulationEngine {
+             if (this.isEnabled) {
+                 // mouse already enabled, disable it and make it go away
+                 this.isEnabled = false;
++                io.github.virresh.matvt.helper.AdbShell.stop();
+                 mPointerControl.disappear();
+                 Toast.makeText(mService, "Dpad Mode", Toast.LENGTH_SHORT).show();
+                 return true;
+             } else {
+                 // mouse is disabled, enable it, reset it and show it
+                 this.isEnabled = true;
++                io.github.virresh.matvt.helper.AdbShell.start();
+                 mPointerControl.reset();
+                 mPointerControl.reappear();
+                 Toast.makeText(mService, "Mouse/Scroll", Toast.LENGTH_SHORT).show();
+@@ -339,7 +349,14 @@ public class MouseEmulationEngine {
                      // unreliable long click event if button was pressed for more than 500 ms
                  int action = AccessibilityNodeInfo.ACTION_CLICK;
                  Point pInt = new Point((int) mPointerControl.getPointerLocation().x, (int) mPointerControl.getPointerLocation().y);
@@ -264,7 +279,7 @@ index eb96722..a8ee5a8 100644
                      List<AccessibilityWindowInfo> windowList = mService.getWindows();
                      boolean wasIME = false, focused = false;
                      for (AccessibilityWindowInfo window : windowList) {
-@@ -396,6 +411,21 @@ public class MouseEmulationEngine {
+@@ -396,11 +413,27 @@ public class MouseEmulationEngine {
          return consumed;
      }
  
@@ -286,6 +301,20 @@ index eb96722..a8ee5a8 100644
      private void setMouseModeEnabled(boolean enable) {
          if (enable) {
              // Enable Mouse Mode
+             this.isEnabled = true;
+             isInScrollMode = false;
++            io.github.virresh.matvt.helper.AdbShell.start();
+             mPointerControl.reset();
+             mPointerControl.reappear();
+             Toast.makeText(mService, "Mouse Mode", Toast.LENGTH_SHORT).show();
+@@ -408,6 +441,7 @@ public class MouseEmulationEngine {
+         else {
+             // Disable Mouse Mode
+             this.isEnabled = false;
++            io.github.virresh.matvt.helper.AdbShell.stop();
+             mPointerControl.disappear();
+             Toast.makeText(mService, "D-Pad Mode", Toast.LENGTH_SHORT).show();
+         }
 diff --git a/app/src/main/java/io/github/virresh/matvt/gui/ToggleActivity.java b/app/src/main/java/io/github/virresh/matvt/gui/ToggleActivity.java
 new file mode 100644
 index 0000000..8b9d3c7
@@ -318,10 +347,10 @@ index 0000000..8b9d3c7
 +}
 diff --git a/app/src/main/java/io/github/virresh/matvt/helper/AdbShell.java b/app/src/main/java/io/github/virresh/matvt/helper/AdbShell.java
 new file mode 100644
-index 0000000..9cc0e2c
+index 0000000..6a50e2b
 --- /dev/null
 +++ b/app/src/main/java/io/github/virresh/matvt/helper/AdbShell.java
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,170 @@
 +package io.github.virresh.matvt.helper;
 +
 +import android.content.Context;
@@ -376,9 +405,46 @@ index 0000000..9cc0e2c
 +                    crypto = AdbCrypto.generateAdbKeyPair(b64);
 +                    crypto.saveAdbKeyPair(priv, pub);
 +                }
-+                ensureInjector(FIRST_HANDSHAKE_TIMEOUT_MS); // long: first run waits for "Allow USB debugging?"
++                // The injector itself (~35 MB) only runs while the pointer is on: see start()/stop().
 +            } catch (Exception e) {
 +                Log.e(TAG, "ADB init failed", e);
++            }
++        });
++    }
++
++    /** Pointer turned on: start the injector now so the first click is instant. */
++    public static void start() {
++        if (handler == null) return;
++        handler.post(() -> {
++            watchdog.postDelayed(KILL_STALLED, FIRST_HANDSHAKE_TIMEOUT_MS + OP_TIMEOUT_MS);
++            try {
++                ensureInjector(FIRST_HANDSHAKE_TIMEOUT_MS); // long: first run waits for "Allow USB debugging?"
++            } catch (Exception e) {
++                Log.e(TAG, "Injector start failed", e);
++                reset();
++            } finally {
++                watchdog.removeCallbacks(KILL_STALLED);
++            }
++        });
++    }
++
++    /** Pointer turned off: end the injector process to free its memory. The adbd connection stays open. */
++    public static void stop() {
++        if (handler == null) return;
++        handler.post(() -> {
++            AdbStream s = injector;
++            injector = null;
++            if (s == null || s.isClosed()) return;
++            watchdog.postDelayed(KILL_STALLED, OP_TIMEOUT_MS);
++            try {
++                s.write("quit\n".getBytes(StandardCharsets.UTF_8));
++                s.close();
++                Log.i(TAG, "Injector stopped");
++            } catch (Exception e) {
++                Log.w(TAG, "Injector stop failed", e);
++                reset();
++            } finally {
++                watchdog.removeCallbacks(KILL_STALLED);
 +            }
 +        });
 +    }
